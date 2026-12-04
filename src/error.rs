@@ -14,6 +14,10 @@ pub enum Error {
     /// The app name isn't valid as the host of a `gid://` URI.
     #[error("Invalid app name \"{0}\". Must be alphanumeric and not contain underscores.")]
     InvalidApp(String),
+
+    /// The Global ID belongs to another app, and no locator is registered for it.
+    #[error("No locator is registered for the app \"{0}\".")]
+    UnknownApp(String),
 }
 
 /// Why a string isn't a valid `gid://` URI.

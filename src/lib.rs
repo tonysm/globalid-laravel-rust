@@ -24,10 +24,12 @@ mod config;
 mod error;
 mod gid;
 mod global_id;
+mod locate;
 mod provider;
 
 pub use crate::config::GlobalIdConfig;
 pub use crate::error::{Error, GidError};
 pub use crate::gid::Gid;
 pub use crate::global_id::{GlobalId, GlobalIdentification};
+pub use crate::locate::Locate;
 pub use crate::provider::GlobalIdServiceProvider;

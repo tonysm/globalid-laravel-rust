@@ -13,5 +13,12 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.uuid("id").primary();
             table.string("name");
         })
+        .await?;
+
+    tx.schema()
+        .create("people_handle", |table| {
+            table.string("id").primary();
+            table.string("name");
+        })
         .await
 }

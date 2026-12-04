@@ -266,11 +266,14 @@ pub trait Locate: Sized + Send + 'static {
 ```
 
 - It has a blanket impl for every `M: Model`. `accepts` compares against `M::META.morph`, `locate` calls `M::find(key)`,
-  and `locate_many` makes one `M::find_many(keys)` call.
+  and `locate_many` makes one `M::find_many(keys)` call. A generic `M: Model` has no `query()` (the `#[model]` macro
+  generates it on each struct), so the impl calls `laravel::model::__query::<M>()`, the hidden function every
+  generated `query()` calls.
 - `#[globalid::locatable]` implements it for `#[morph]` enums ([§8](#8-locating-morph-enums)).
-- **Key parsing:** the id in the URI is a string, and `ModelKey` has no `FromStr`. The id is parsed as JSON first
-  (`1` → `i64`), then as a JSON string (`"abc"` → `String`, `Uuid`, `Ulid`). An id that parses as neither means the
-  GID can't point at a `Self`, so the result is `Ok(None)`.
+- **Key parsing:** the id in the URI is a string, and `ModelKey` has no `FromStr`. The id is deserialized as a JSON
+  string first (`"abc"` → `String`, `Uuid`, `Ulid`), then parsed as a JSON number (`1` → `i64`). A number only counts
+  when it formats back to the same id, so `01` and ` 1` don't find the model whose key is `1`. An id that parses as
+  neither means the GID can't point at a `Self`, so the result is `Ok(None)`.
 
 ### 5.2 What `locate` returns
 
@@ -517,4 +520,6 @@ Not needed for Rich Text, and left out until something asks for them:
 - `Serialize`/`Deserialize` for `GlobalId` and `SignedGlobalId` (for queued jobs).
 - Template helpers (`{{ sgid(post) }}`).
 - Route model binding from an SGID.
+- A public `Model::query()` (or `find`) upstream in the framework, so the `Model` impl of `Locate` stops calling the
+  hidden `__query` ([§5.1](#51-the-locate-trait)).
 - A public morph loader upstream in the framework, which would retire `#[globalid::locatable]` ([§8](#8-locating-morph-enums)).

@@ -11,6 +11,7 @@ use laravel::model::Model;
 
 use crate::error::{Error, GidError};
 use crate::gid::Gid;
+use crate::locate::Locate;
 
 /// Decodes base64 with or without the trailing `=`.
 const LENIENT: GeneralPurpose = GeneralPurpose::new(
@@ -57,6 +58,56 @@ impl GlobalId {
                 .map(Self::from)
                 .ok_or(error)
         })
+    }
+
+    /// Parses a Global ID and loads what it points to.
+    ///
+    /// ```no_run
+    /// # use laravel::model::model;
+    /// # #[model] pub struct Post { pub id: i64 }
+    /// # async fn example(raw: &str) -> laravel::Result<()> {
+    /// use globalid::GlobalId;
+    ///
+    /// let post: Option<Post> = GlobalId::find::<Post>(raw).await?;
+    /// # Ok(()) }
+    /// ```
+    ///
+    /// A string that isn't a Global ID gives `Ok(None)`, like a Global ID that points to nothing,
+    /// so input from users never turns into an error.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`locate`](Self::locate).
+    pub async fn find<T: Locate>(gid: &str) -> laravel::Result<Option<T>> {
+        match Self::parse(gid) {
+            Ok(gid) => gid.locate().await,
+            Err(_) => Ok(None),
+        }
+    }
+
+    /// Loads what the Global ID points to.
+    ///
+    /// ```no_run
+    /// # use laravel::model::model;
+    /// # #[model] pub struct Post { pub id: i64 }
+    /// # async fn example(gid: globalid::GlobalId) -> laravel::Result<()> {
+    /// let post: Option<Post> = gid.locate::<Post>().await?;
+    /// # Ok(()) }
+    /// ```
+    ///
+    /// Returns `Ok(None)` when nothing has the model ID, and when the model name isn't one `T`
+    /// [accepts](Locate::accepts).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::UnknownApp`] when the Global ID belongs to another app, and an error when
+    /// the database query fails.
+    pub async fn locate<T: Locate>(&self) -> laravel::Result<Option<T>> {
+        if !self.app().eq_ignore_ascii_case(&Self::app_name()) {
+            return Err(Error::UnknownApp(self.app().to_owned()).into());
+        }
+
+        T::locate(self).await
     }
 
     /// The app name new Global IDs get: `GLOBALID_APP_NAME`, or else `APP_NAME`, as a slug.
