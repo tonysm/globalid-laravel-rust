@@ -38,3 +38,35 @@ pub use crate::locate::Locate;
 pub use crate::many::{LocateMany, LocateManySigned};
 pub use crate::provider::GlobalIdServiceProvider;
 pub use crate::signed::{Find, SignedGlobalId};
+
+/// Makes a [`#[morph]`](laravel::model::morph) enum something Global IDs can point to, so it can be
+/// the `T` of [`GlobalId::locate`], [`SignedGlobalId::find`] and the `locate_many` functions.
+///
+/// ```ignore
+/// #[morph]
+/// #[globalid::locatable]
+/// pub enum Attachable {
+///     Post(Post),
+///     Image(Image),
+/// }
+///
+/// let attachable = SignedGlobalId::find::<Attachable>(&token).for_purpose("attachable").await?;
+///
+/// match attachable {
+///     Some(Attachable::Post(post)) => { /* ... */ }
+///     Some(Attachable::Image(image)) => { /* ... */ }
+///     None => { /* the token is invalid, or the record is gone */ }
+/// }
+/// ```
+///
+/// It implements [`Locate`] for the enum: a Global ID points to the variant whose model's morph
+/// name is the Global ID's model name. `locate_many` loads each variant's models with one query.
+/// Write it above or below `#[morph]`. Each variant holds one model.
+pub use globalid_laravel_macros::locatable;
+
+#[doc(hidden)]
+pub mod __private {
+    pub use laravel::Result;
+
+    pub use crate::locate::{__locate_variant as locate_variant, __nothing_located as nothing_located};
+}

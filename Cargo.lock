@@ -1020,6 +1020,7 @@ name = "globalid-laravel"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "globalid-laravel-macros",
  "hmac",
  "laravel-rust",
  "pbkdf2",
@@ -1028,6 +1029,15 @@ dependencies = [
  "sha2",
  "thiserror",
  "tokio",
+]
+
+[[package]]
+name = "globalid-laravel-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

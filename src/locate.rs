@@ -84,6 +84,39 @@ impl<M: Model> Locate for M {
     }
 }
 
+/// `[None, None, ...]`, for `#[globalid::locatable]`'s `locate_many`, since `Option<E>` isn't
+/// `Clone` for every `E`.
+#[doc(hidden)]
+pub fn __nothing_located<E>(count: usize) -> Vec<Option<E>> {
+    std::iter::repeat_with(|| None).take(count).collect()
+}
+
+/// Locates the Global IDs that the variant model `V` accepts, all at once, and puts them in
+/// their places as variants of `E`. `#[globalid::locatable]` calls it once per variant.
+#[doc(hidden)]
+pub async fn __locate_variant<V: Locate, E>(
+    gids: &[&GlobalId],
+    located: &mut [Option<E>],
+    wrap: fn(V) -> E,
+) -> laravel::Result<()> {
+    let (indexes, group): (Vec<usize>, Vec<&GlobalId>) = gids
+        .iter()
+        .enumerate()
+        .filter(|(_, gid)| V::accepts(gid.model_name()))
+        .map(|(index, gid)| (index, *gid))
+        .unzip();
+
+    if group.is_empty() {
+        return Ok(());
+    }
+
+    for (index, value) in indexes.into_iter().zip(V::locate_many(&group).await?) {
+        located[index] = value.map(wrap);
+    }
+
+    Ok(())
+}
+
 /// Parses a model ID from a Global ID into a key, or `None` when it isn't one.
 ///
 /// Keys have no `FromStr`, but they deserialize: string keys (`String`, `Uuid`, `Ulid`) from a

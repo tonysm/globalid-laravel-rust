@@ -398,6 +398,8 @@ let attachable = SignedGlobalId::find::<Attachable>(&raw).for_purpose("rich-text
   - `locate` dispatches on the model name, calls that model's `Locate::locate`, and wraps the result in the variant.
   - `locate_many` groups by model name, makes one `find_many` per model, and puts the results back in input order.
 - It works whichever order the two attributes appear in. Every variant must hold exactly one model.
+- The generated code stays small: each variant is one call to hidden helpers in `globalid::__private`, which group the
+  Global IDs by model and put the results back in place.
 - **Why our own attribute:** the framework has no public way to load a `#[morph]` enum's variant from a morph name and a
   key. The only loader is the hidden `Morph::__VARIANTS[..].load(..)`, which needs internal connection types. If the
   framework ever adds a public loader (for example `MorphKey::<E>::find()`), the attribute can turn into a blanket
