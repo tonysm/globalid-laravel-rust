@@ -412,7 +412,7 @@ let attachable = SignedGlobalId::find::<Attachable>(&raw).for_purpose("rich-text
 A GID whose app isn't ours, such as `gid://billing/customer/42`, needs a locator that knows where that app's records live.
 
 ```rust
-pub trait Locator<T>: Send + Sync + 'static {
+pub trait Locator<T: Send + 'static>: Send + Sync + 'static {
     fn locate(&self, gid: &GlobalId) -> impl Future<Output = laravel::Result<Option<T>>> + Send;
 
     /// Defaults to calling `locate` for each GID.
@@ -431,19 +431,18 @@ impl Locator<Customer> for BillingLocator {
 - Locators are stored in `Locators`, a singleton the provider registers, keyed by **(app, target type)**: the
   lowercased app name and `TypeId::of::<T>()`. Internally each one is boxed behind an object-safe adapter. Users never
   see `BoxFuture`.
-- Applications register theirs by replacing the service in `with_services`:
+- Applications register theirs by replacing the service in `with_services` (an application's services register after
+  every package's, so this replaces the empty `Locators` the provider registers):
 
   ```rust
   .with_services(|app| {
-      app.singleton(async |_| {
-          Ok(globalid::Locators::new().add::<Customer>("billing", BillingLocator::new()))
-      });
+      app.instance(globalid::Locators::new().add::<Customer>("billing", BillingLocator::new()));
   })
   ```
 
-  `add` validates the app name and panics with a clear message on an invalid one, like a bad route definition. (This
-  shape gets confirmed against the container API in PR 8.)
+  `add` validates the app name and panics with a clear message on an invalid one, like a bad route definition.
 - **Resolution** for `gid.locate::<T>()` and each `locate_many` group:
+  0. If `T` doesn't accept the GID's model name, the result is `None` (in `locate_many`, the GID is skipped).
   1. If a locator is registered for `(gid.app(), T)`, use it. This works even for our own app, as in PHP.
   2. Otherwise, if `gid.app()` is our app, use `T: Locate`.
   3. Otherwise, return `Err(Error::UnknownApp(app))`.

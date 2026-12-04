@@ -7,6 +7,7 @@ use std::pin::Pin;
 use crate::error::Error;
 use crate::global_id::GlobalId;
 use crate::locate::Locate;
+use crate::locator::Locators;
 use crate::signed::SignedGlobalId;
 
 /// Locates many Global IDs, once awaited. [`GlobalId::locate_many`] makes one.
@@ -94,7 +95,8 @@ impl<T: Locate> IntoFuture for LocateManySigned<T> {
     }
 }
 
-/// Loads what each Global ID that `T` accepts points to, in order, with one batch per app.
+/// Loads what each Global ID that `T` accepts points to, in order, with one batch per app: the
+/// app's locator when one is registered for `T`, or else `T`'s own when the app is this one.
 async fn locate_all<T: Locate>(gids: Vec<GlobalId>, ignore_missing: bool) -> laravel::Result<Vec<T>> {
     let gids: Vec<GlobalId> = gids.into_iter().filter(|gid| T::accepts(gid.model_name())).collect();
 
@@ -110,12 +112,20 @@ async fn locate_all<T: Locate>(gids: Vec<GlobalId>, ignore_missing: bool) -> lar
 
     let mut located: Vec<Option<T>> = std::iter::repeat_with(|| None).take(gids.len()).collect();
 
-    for (_, indexes) in apps {
+    let locators = laravel::resolve::<Locators>().await?;
+
+    for (app, indexes) in apps {
         let group: Vec<&GlobalId> = indexes.iter().map(|&index| &gids[index]).collect();
 
-        group[0].ensure_local()?;
+        let values = match locators.get::<T>(&app) {
+            Some(locator) => locator.locate_many(&group).await?,
+            None => {
+                group[0].ensure_local()?;
+                T::locate_many(&group).await?
+            }
+        };
 
-        for (index, value) in indexes.into_iter().zip(T::locate_many(&group).await?) {
+        for (index, value) in indexes.into_iter().zip(values) {
             located[index] = value;
         }
     }

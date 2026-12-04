@@ -1,6 +1,8 @@
 use laravel::config::{Config, Env};
-use laravel::container::Container;
+use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
+
+use crate::locator::Locators;
 
 /// Registers GlobalID with a Laravel application.
 ///
@@ -20,6 +22,10 @@ pub struct GlobalIdServiceProvider;
 impl ServiceProvider for GlobalIdServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
+    }
+
+    fn register(&self, app: &mut Registrar) {
+        app.instance(Locators::new());
     }
 
     async fn boot(&self, app: &Container) -> laravel::Result<()> {

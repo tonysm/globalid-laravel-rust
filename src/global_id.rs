@@ -12,6 +12,7 @@ use laravel::model::Model;
 use crate::error::{Error, GidError};
 use crate::gid::Gid;
 use crate::locate::Locate;
+use crate::locator::Locators;
 use crate::many::LocateMany;
 use crate::signed::SignedGlobalId;
 
@@ -102,9 +103,17 @@ impl GlobalId {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::UnknownApp`] when the Global ID belongs to another app, and an error when
-    /// the database query fails.
+    /// Returns [`Error::UnknownApp`] when the Global ID belongs to another app that has no
+    /// [locator](crate::Locators) for `T`, and an error when the database query fails.
     pub async fn locate<T: Locate>(&self) -> laravel::Result<Option<T>> {
+        if !T::accepts(self.model_name()) {
+            return Ok(None);
+        }
+
+        if let Some(locator) = laravel::resolve::<Locators>().await?.get::<T>(self.app()) {
+            return locator.locate(self).await;
+        }
+
         self.ensure_local()?;
 
         T::locate(self).await
@@ -137,7 +146,7 @@ impl GlobalId {
         LocateMany::new(gids)
     }
 
-    /// Fails unless the Global ID belongs to this app.
+    /// Fails unless the Global ID belongs to this app. Other apps need a [`Locator`](crate::Locator).
     pub(crate) fn ensure_local(&self) -> Result<(), Error> {
         if self.app().eq_ignore_ascii_case(&Self::app_name()) {
             Ok(())
