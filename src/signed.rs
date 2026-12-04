@@ -11,6 +11,7 @@ use crate::config::GlobalIdConfig;
 use crate::error::Error;
 use crate::global_id::GlobalId;
 use crate::locate::Locate;
+use crate::many::LocateManySigned;
 use crate::verifier::Verifier;
 
 /// A Global ID signed with the application's key, so it can't be tampered with, for a purpose
@@ -132,6 +133,29 @@ impl SignedGlobalId {
             purpose: Self::DEFAULT_PURPOSE.to_owned(),
             target: PhantomData,
         }
+    }
+
+    /// Verifies many tokens and loads what each one points to, in the order given.
+    ///
+    /// ```no_run
+    /// # use laravel::model::model;
+    /// # #[model] pub struct Post { pub id: i64 }
+    /// # async fn example(tokens: Vec<String>) -> laravel::Result<()> {
+    /// use globalid::SignedGlobalId;
+    ///
+    /// let posts: Vec<Post> = SignedGlobalId::locate_many::<Post>(&tokens).for_purpose("sharing").await?;
+    /// # Ok(()) }
+    /// ```
+    ///
+    /// It takes Signed Global IDs or tokens, and verifies each one for the purpose, as the PHP
+    /// package does. Those that don't verify are skipped, like the Global IDs that
+    /// [`GlobalId::locate_many`] skips.
+    ///
+    /// # Errors
+    ///
+    /// See [`GlobalId::locate_many`].
+    pub fn locate_many<T: Locate>(sgids: impl IntoIterator<Item: ToString>) -> LocateManySigned<T> {
+        LocateManySigned::new(sgids)
     }
 
     /// Sets the purpose, which parsing the token must name.

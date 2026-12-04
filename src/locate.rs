@@ -1,5 +1,7 @@
 //! Loading what a Global ID points to.
 
+use std::collections::{HashMap, HashSet};
+
 use laravel::model::{Model, ModelKey};
 
 use crate::global_id::GlobalId;
@@ -15,6 +17,23 @@ pub trait Locate: Sized + Send + 'static {
     /// Loads what the Global ID points to, or `None` when nothing has its model ID, or when its
     /// model name isn't one `Self` [accepts](Self::accepts).
     fn locate(gid: &GlobalId) -> impl Future<Output = laravel::Result<Option<Self>>> + Send;
+
+    /// Loads what each Global ID points to, in the same order, with `None` for each one that
+    /// points to nothing.
+    ///
+    /// It calls [`locate`](Self::locate) for each Global ID unless it's overridden. Models load
+    /// them all with one query.
+    fn locate_many(gids: &[&GlobalId]) -> impl Future<Output = laravel::Result<Vec<Option<Self>>>> + Send {
+        async move {
+            let mut located = Vec::with_capacity(gids.len());
+
+            for gid in gids {
+                located.push(Self::locate(gid).await?);
+            }
+
+            Ok(located)
+        }
+    }
 }
 
 impl<M: Model> Locate for M {
@@ -33,6 +52,35 @@ impl<M: Model> Locate for M {
 
         // `__query` is what every model's `query()` calls. A generic `M: Model` has no `query()`...
         laravel::model::__query::<M>().find(key).await
+    }
+
+    async fn locate_many(gids: &[&GlobalId]) -> laravel::Result<Vec<Option<Self>>> {
+        let keys: Vec<Option<M::Key>> = gids
+            .iter()
+            .map(|gid| {
+                Self::accepts(gid.model_name())
+                    .then(|| parse_key::<M::Key>(gid.model_id()))
+                    .flatten()
+            })
+            .collect();
+
+        let unique: HashSet<&M::Key> = keys.iter().flatten().collect();
+
+        let found: HashMap<M::Key, M> = if unique.is_empty() {
+            HashMap::new()
+        } else {
+            laravel::model::__query::<M>()
+                .find_many(unique.into_iter().cloned().collect::<Vec<_>>())
+                .await?
+                .into_iter()
+                .map(|model| (M::META.key.get(&model).clone(), model))
+                .collect()
+        };
+
+        Ok(keys
+            .into_iter()
+            .map(|key| key.and_then(|key| found.get(&key).cloned()))
+            .collect())
     }
 }
 

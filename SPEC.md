@@ -260,8 +260,8 @@ pub trait Locate: Sized + Send + 'static {
     /// Loads the value the Global ID points to.
     fn locate(gid: &GlobalId) -> impl Future<Output = laravel::Result<Option<Self>>> + Send;
 
-    /// Loads many at once, in the order given. Each GID is accepted by `Self`.
-    fn locate_many(gids: &[&GlobalId]) -> impl Future<Output = laravel::Result<Vec<Option<Self>>>> + Send;
+    /// Loads many at once, in the order given. Defaults to calling `locate` for each one.
+    fn locate_many(gids: &[&GlobalId]) -> impl Future<Output = laravel::Result<Vec<Option<Self>>>> + Send { .. }
 }
 ```
 
@@ -363,8 +363,10 @@ let posts: Vec<Post> = GlobalId::locate_many::<Post>(&gids).ignore_missing().awa
 let items: Vec<Attachable> = SignedGlobalId::locate_many::<Attachable>(&raws).for_purpose("rich-text").await?;
 ```
 
-- It takes any iterator of `GlobalId`, `&GlobalId`, `&str` or `String` (signed: `SignedGlobalId`, `&SignedGlobalId`,
-  `&str`, `String`). Strings that don't parse, or SGIDs that don't verify, are skipped.
+- It takes any iterator of `ToString` items: `GlobalId`s, `SignedGlobalId`s, or strings, by value or by reference.
+  Each one is parsed from its string (signed: verified for the purpose, as PHP's `locateManySigned` does). Strings
+  that don't parse, or SGIDs that don't verify, are skipped. This keeps the signatures to one type parameter
+  (`locate_many::<Post>(&gids)`) and lets borrowed inputs be awaited.
 - GIDs whose model name `T` doesn't accept are **skipped silently** (this replaces PHP's `only`).
 - The results come back **in input order**.
 - Lookups are grouped by **app**, and each group goes to that app's locator ([§9](#9-custom-app-locators)). The PHP
@@ -372,7 +374,7 @@ let items: Vec<Attachable> = SignedGlobalId::locate_many::<Attachable>(&raws).fo
 - **Missing records:** by default, any GID whose record is missing fails the whole call with `Error::ModelNotFound`.
   With `.ignore_missing()`, missing records are left out, so the `Vec` is shorter. The PHP package returned `null`
   entries instead. A `Vec<T>` with no holes reads better in Rust.
-- The builders implement `IntoFuture`. Their modifiers are `.ignore_missing()` and, for signed IDs, `.for_purpose(..)`.
+- The builders, `LocateMany<T>` and `LocateManySigned<T>`, implement `IntoFuture`. Their modifiers are `.ignore_missing()` and, for signed IDs, `.for_purpose(..)`.
 
 ---
 

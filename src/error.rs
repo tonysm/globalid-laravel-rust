@@ -1,10 +1,13 @@
 //! The errors this crate returns.
 
+use laravel::errors::Status;
+
 /// An error from creating, parsing or locating a Global ID.
 ///
-/// It converts into `laravel::Error` with `?`, and responds with a `500`: it means a bug or a
-/// misconfiguration, not bad input.
-#[derive(Debug, thiserror::Error)]
+/// It converts into `laravel::Error` with `?`. [`ModelNotFound`](Self::ModelNotFound) responds
+/// with a `404`, like `find_or_fail`. Every other variant responds with a `500`: it means a bug or
+/// a misconfiguration, not bad input.
+#[derive(Debug, thiserror::Error, Status)]
 #[non_exhaustive]
 pub enum Error {
     /// The string isn't a valid `gid://` URI.
@@ -31,6 +34,11 @@ pub enum Error {
     /// The Global ID belongs to another app, and no locator is registered for it.
     #[error("No locator is registered for the app \"{0}\".")]
     UnknownApp(String),
+
+    /// A Global ID passed to `locate_many` points to nothing.
+    #[error("One or many of the models passed to locate_many couldn't be found.")]
+    #[status(404)]
+    ModelNotFound,
 }
 
 /// Why a string isn't a valid `gid://` URI.

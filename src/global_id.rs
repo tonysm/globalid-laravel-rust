@@ -12,6 +12,7 @@ use laravel::model::Model;
 use crate::error::{Error, GidError};
 use crate::gid::Gid;
 use crate::locate::Locate;
+use crate::many::LocateMany;
 use crate::signed::SignedGlobalId;
 
 /// Decodes base64 with or without the trailing `=`.
@@ -104,11 +105,45 @@ impl GlobalId {
     /// Returns [`Error::UnknownApp`] when the Global ID belongs to another app, and an error when
     /// the database query fails.
     pub async fn locate<T: Locate>(&self) -> laravel::Result<Option<T>> {
-        if !self.app().eq_ignore_ascii_case(&Self::app_name()) {
-            return Err(Error::UnknownApp(self.app().to_owned()).into());
-        }
+        self.ensure_local()?;
 
         T::locate(self).await
+    }
+
+    /// Loads what each Global ID points to, in the order given.
+    ///
+    /// ```no_run
+    /// # use laravel::model::model;
+    /// # #[model] pub struct Post { pub id: i64 }
+    /// # async fn example(gids: Vec<String>) -> laravel::Result<()> {
+    /// use globalid::GlobalId;
+    ///
+    /// let posts: Vec<Post> = GlobalId::locate_many::<Post>(&gids).await?;
+    /// let posts: Vec<Post> = GlobalId::locate_many::<Post>(&gids).ignore_missing().await?;
+    /// # Ok(()) }
+    /// ```
+    ///
+    /// It takes Global IDs, or strings in either of the forms [`parse`](Self::parse) reads. Strings
+    /// that aren't Global IDs, and Global IDs whose model name `T` doesn't
+    /// [accept](Locate::accepts), are skipped. Models load with one query per
+    /// model.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::ModelNotFound`] when a Global ID points to nothing, unless
+    /// [`ignore_missing`](LocateMany::ignore_missing) leaves those out, and the errors of
+    /// [`locate`](Self::locate).
+    pub fn locate_many<T: Locate>(gids: impl IntoIterator<Item: ToString>) -> LocateMany<T> {
+        LocateMany::new(gids)
+    }
+
+    /// Fails unless the Global ID belongs to this app.
+    pub(crate) fn ensure_local(&self) -> Result<(), Error> {
+        if self.app().eq_ignore_ascii_case(&Self::app_name()) {
+            Ok(())
+        } else {
+            Err(Error::UnknownApp(self.app().to_owned()))
+        }
     }
 
     /// The app name new Global IDs get: `GLOBALID_APP_NAME`, or else `APP_NAME`, as a slug.
