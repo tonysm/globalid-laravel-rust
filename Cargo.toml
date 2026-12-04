@@ -21,6 +21,7 @@ name = "globalid"
 
 [dependencies]
 laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
+thiserror = "2"
 
 [dev-dependencies]
 laravel-rust = { version = "0.2", default-features = false, features = ["database-sqlite"] }

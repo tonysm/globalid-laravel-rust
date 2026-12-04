@@ -8,3 +8,9 @@
 //! See `SPEC.md` for the design. The features land one pull request at a time.
 
 #![warn(missing_docs)]
+
+mod error;
+mod gid;
+
+pub use crate::error::{Error, GidError};
+pub use crate::gid::Gid;

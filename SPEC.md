@@ -175,7 +175,8 @@ These rules mirror the PHP package's `GID::parse`, and each failure has its own 
 
 - The model name and id are url-decoded (`+` is a space, as with PHP's `urldecode`).
 - The query string is parsed like PHP's `parse_str`. A key with several values (`multi[]=one&multi[]=two`) keeps the
-  last one, which matches the PHP and Rails behavior.
+  last one, which matches the PHP and Rails behavior. Param names are kept as they are: PHP's `parse_str` turns spaces
+  and dots in names into `_`, which would break round-tripping, so that isn't copied.
 - Params keep their insertion order, because equality compares the URI strings ([§3.3](#33-formatting-and-equality)).
 
 ### 3.2 App names
