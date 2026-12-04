@@ -26,6 +26,8 @@ mod gid;
 mod global_id;
 mod locate;
 mod provider;
+mod signed;
+mod verifier;
 
 pub use crate::config::GlobalIdConfig;
 pub use crate::error::{Error, GidError};
@@ -33,3 +35,4 @@ pub use crate::gid::Gid;
 pub use crate::global_id::{GlobalId, GlobalIdentification};
 pub use crate::locate::Locate;
 pub use crate::provider::GlobalIdServiceProvider;
+pub use crate::signed::{Find, SignedGlobalId};

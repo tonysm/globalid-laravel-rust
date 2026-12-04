@@ -12,9 +12,10 @@ use laravel::model::Model;
 use crate::error::{Error, GidError};
 use crate::gid::Gid;
 use crate::locate::Locate;
+use crate::signed::SignedGlobalId;
 
 /// Decodes base64 with or without the trailing `=`.
-const LENIENT: GeneralPurpose = GeneralPurpose::new(
+pub(crate) const LENIENT: GeneralPurpose = GeneralPurpose::new(
     &STANDARD,
     GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
 );
@@ -210,6 +211,7 @@ impl FromStr for GlobalId {
 ///
 /// post.to_global_id();                                  // gid://my-app/post/1
 /// post.to_global_id().with_param("tenant", "acme");     // gid://my-app/post/1?tenant=acme
+/// post.to_signed_global_id().for_purpose("sharing");    // eyJzZ2lkIjoi…--3f2a…
 /// # }
 /// ```
 pub trait GlobalIdentification {
@@ -223,6 +225,21 @@ pub trait GlobalIdentification {
     /// An alias of [`to_global_id`](Self::to_global_id).
     fn to_gid(&self) -> GlobalId {
         self.to_global_id()
+    }
+
+    /// The model's Global ID, signed for the default purpose and expiring after the configured
+    /// [`expires_in`](crate::GlobalIdConfig::expires_in). See [`SignedGlobalId`].
+    ///
+    /// # Panics
+    ///
+    /// Panics when it's called outside the application, and when the model's key is empty.
+    fn to_signed_global_id(&self) -> SignedGlobalId {
+        SignedGlobalId::new(self.to_global_id())
+    }
+
+    /// An alias of [`to_signed_global_id`](Self::to_signed_global_id).
+    fn to_sgid(&self) -> SignedGlobalId {
+        self.to_signed_global_id()
     }
 }
 

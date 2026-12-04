@@ -45,10 +45,10 @@ sections and links back here.
 | --- | --- | --- |
 | URI | `URI\GID::parse(..)`, `GID::create(..)` | `globalid::Gid::parse(..)`, `Gid::new(..)` |
 | Creating | `$post->toGlobalId()`, `$post->toGid()` | `post.to_global_id()`, `post.to_gid()` |
-| Signing | `$post->toSignedGlobalId(['for' => 'x'])`, `toSgid()` | `post.to_signed_global_id().purpose("x")`, `to_sgid()` |
+| Signing | `$post->toSignedGlobalId(['for' => 'x'])`, `toSgid()` | `post.to_signed_global_id().for_purpose("x")`, `to_sgid()` |
 | Parsing | `GlobalId::parse($gid)` | `GlobalId::parse(&raw)` → `Result` |
 | Locating | `GlobalId::find($gid)`, `Locator::locate($gid)` | `GlobalId::find::<Post>(&raw)`, `gid.locate::<Post>()` |
-| Signed locating | `SignedGlobalId::find($sgid, ['for' => 'x'])` | `SignedGlobalId::find::<Post>(&raw).purpose("x")` |
+| Signed locating | `SignedGlobalId::find($sgid, ['for' => 'x'])` | `SignedGlobalId::find::<Post>(&raw).for_purpose("x")` |
 | Many | `Locator::locateMany($gids)`, `locateManySigned(..)` | `GlobalId::locate_many::<T>(..)`, `SignedGlobalId::locate_many::<T>(..)` |
 | Polymorphic | `Relation::getMorphedModel(..)` | `#[globalid::locatable]` on a `#[morph]` enum |
 | Custom locators | `Locator::use('app', $locator)` | `Locator<T>` registered for an app |
@@ -298,31 +298,35 @@ A Global ID signed with the application's key, carrying a purpose and an optiona
 ```rust
 let sgid = post.to_signed_global_id();                   // purpose "default", expires per config
 let sgid = post.to_sgid()
-    .purpose("rich-text")
+    .for_purpose("rich-text")
     .expires_in(7.days());                               // or .expires_at(ts), .never_expires()
+let sgid = SignedGlobalId::new(gid);                     // sign a GlobalId you already have
 let raw = sgid.to_string();                              // "eyJzZ2lkIjoi…--3f2a…"
 
 let sgid = SignedGlobalId::parse(&raw)?;                 // purpose "default"
 let sgid = SignedGlobalId::parse_for(&raw, "rich-text")?;
 
 let post = sgid.locate::<Post>().await?;
-let post = SignedGlobalId::find::<Post>(&raw).purpose("rich-text").await?;
+let post = SignedGlobalId::find::<Post>(&raw).for_purpose("rich-text").await?;
 
 sgid.global_id();     // &GlobalId
 sgid.purpose();       // "rich-text"
-sgid.expires_at();    // Option<Timestamp>
+sgid.expiration();    // Option<Timestamp>
 ```
 
-- The builder methods (`purpose`, `expires_in`, `expires_at`, `never_expires`, plus `with_param` and `with_app` from
-  `GlobalId`) take `self` and return `Self`. `expires_in` works out the timestamp when it's called, from
+- The builder methods (`for_purpose`, `expires_in`, `expires_at`, `never_expires`, plus `with_param` and `with_app`
+  from `GlobalId`) take `self` and return `Self`. The setter is `for_purpose` (PHP's option is `for`) and the getters
+  are `purpose()` and `expiration()`, because a Rust method can't be both a setter and a getter. `expires_in` works out the timestamp when it's called, from
   `laravel::now()`, as PHP does at construction.
 - `to_param()` is the same as `to_string()`. The signed form is already URL-friendly enough for PHP's users, and
   staying byte-compatible matters more than base64url.
 - `PartialEq` compares the GID and the purpose, as PHP's `equalsTo` does between two SGIDs.
-- `find` returns a small builder that implements `IntoFuture`. Its only modifier is `.purpose(..)`. A missing, forged,
+- `find` returns `Find<T>`, a small builder that implements `IntoFuture`. Its only modifier is `.for_purpose(..)`. A missing, forged,
   expired or wrong-purpose SGID gives `Ok(None)`, as in [§5.2](#52-what-locate-returns).
 - `parse` and `parse_for` return the precise reason (`InvalidSignature`, `Expired`, `WrongPurpose`, `Gid(..)`) for
   callers that need it.
+- Signing happens in `Display`, so `to_string()` stays infallible. It panics when `APP_KEY` isn't set, the way
+  `to_global_id()` panics outside the application. Verifying without any key gives `InvalidSignature`.
 
 ### 6.1 Wire format (PHP compatible)
 
@@ -356,7 +360,7 @@ base64(json) + "--" + hex(hmac_sha256(base64(json), key = signing_key + "signed_
 ```rust
 let posts: Vec<Post> = GlobalId::locate_many::<Post>(&gids).await?;
 let posts: Vec<Post> = GlobalId::locate_many::<Post>(&gids).ignore_missing().await?;
-let items: Vec<Attachable> = SignedGlobalId::locate_many::<Attachable>(&raws).purpose("rich-text").await?;
+let items: Vec<Attachable> = SignedGlobalId::locate_many::<Attachable>(&raws).for_purpose("rich-text").await?;
 ```
 
 - It takes any iterator of `GlobalId`, `&GlobalId`, `&str` or `String` (signed: `SignedGlobalId`, `&SignedGlobalId`,
@@ -368,7 +372,7 @@ let items: Vec<Attachable> = SignedGlobalId::locate_many::<Attachable>(&raws).pu
 - **Missing records:** by default, any GID whose record is missing fails the whole call with `Error::ModelNotFound`.
   With `.ignore_missing()`, missing records are left out, so the `Vec` is shorter. The PHP package returned `null`
   entries instead. A `Vec<T>` with no holes reads better in Rust.
-- The builders implement `IntoFuture`. Their modifiers are `.ignore_missing()` and, for signed IDs, `.purpose(..)`.
+- The builders implement `IntoFuture`. Their modifiers are `.ignore_missing()` and, for signed IDs, `.for_purpose(..)`.
 
 ---
 
@@ -384,7 +388,7 @@ pub enum Attachable {
     Image(Image),
 }
 
-let attachable = SignedGlobalId::find::<Attachable>(&raw).purpose("rich-text").await?;
+let attachable = SignedGlobalId::find::<Attachable>(&raw).for_purpose("rich-text").await?;
 ```
 
 - `#[globalid::locatable]` reads the enum's variants and generates `impl Locate for Attachable`:

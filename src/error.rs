@@ -15,6 +15,19 @@ pub enum Error {
     #[error("Invalid app name \"{0}\". Must be alphanumeric and not contain underscores.")]
     InvalidApp(String),
 
+    /// The Signed Global ID isn't signed by one of the application's keys, or isn't a Signed
+    /// Global ID at all.
+    #[error("The Signed Global ID's signature is invalid.")]
+    InvalidSignature,
+
+    /// The Signed Global ID's expiration has passed.
+    #[error("The Signed Global ID has expired.")]
+    Expired,
+
+    /// The Signed Global ID was signed for another purpose.
+    #[error("The Signed Global ID is for another purpose.")]
+    WrongPurpose,
+
     /// The Global ID belongs to another app, and no locator is registered for it.
     #[error("No locator is registered for the app \"{0}\".")]
     UnknownApp(String),
