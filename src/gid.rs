@@ -135,6 +135,19 @@ impl Gid {
         }
     }
 
+    /// Replaces the app.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidApp`] when the app isn't a valid host.
+    pub fn with_app(mut self, app: impl Into<String>) -> Result<Self, Error> {
+        let app = app.into();
+        Self::validate_app(&app)?;
+        self.app = app;
+
+        Ok(self)
+    }
+
     /// Sets a param. Setting a param that's already there replaces its value and keeps its place.
     #[must_use]
     pub fn with_param(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {

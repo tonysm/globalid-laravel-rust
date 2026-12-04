@@ -21,6 +21,7 @@ name = "globalid"
 
 [dependencies]
 laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
+base64 = "0.22"
 thiserror = "2"
 
 [dev-dependencies]

@@ -237,6 +237,8 @@ let gid = post.to_global_id().with_app("billing")?;    // Result: the app name i
 - PHP writes `getMorphClass()`, which is `App\Models\Post` unless the PHP app has a morph map. GIDs made by a PHP app
   only resolve in Rust if that app used a morph map with the same aliases. The docs call this out.
 - The app comes from [the config](#22-configuration), read with `laravel::config()`, so creating one is synchronous.
+  `GlobalId::app_name()` returns it, like PHP's `GlobalId::appName()`. `to_global_id()` panics outside the
+  application, and for a model whose key is empty. The boot check rules out an invalid app name.
 - `to_gid()` and `to_sgid()` are default methods that call the full names. Their rustdoc says they're aliases.
 
 ---
