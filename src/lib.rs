@@ -16,7 +16,8 @@
 //!     });
 //! ```
 //!
-//! See `SPEC.md` for the design. The features land one pull request at a time.
+//! The guides in [`docs/`](https://github.com/tonysm/globalid-laravel-rust/tree/0.x/docs) cover
+//! Global IDs, Signed Global IDs and locating.
 
 #![warn(missing_docs)]
 
@@ -65,6 +66,21 @@ pub use crate::signed::{Find, SignedGlobalId};
 /// name is the Global ID's model name. `locate_many` loads each variant's models with one query.
 /// Write it above or below `#[morph]`. Each variant holds one model.
 pub use globalid_laravel_macros::locatable;
+
+/// Compiles the snippets in `docs/` as doctests, so the documentation can't drift from the API.
+#[cfg(doctest)]
+mod docs {
+    #[doc = include_str!("../docs/installation.md")]
+    mod installation {}
+    #[doc = include_str!("../docs/global-ids.md")]
+    mod global_ids {}
+    #[doc = include_str!("../docs/signed-global-ids.md")]
+    mod signed_global_ids {}
+    #[doc = include_str!("../docs/locating.md")]
+    mod locating {}
+    #[doc = include_str!("../README.md")]
+    mod readme {}
+}
 
 #[doc(hidden)]
 pub mod __private {
