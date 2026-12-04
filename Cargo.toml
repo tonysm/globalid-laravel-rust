@@ -2,5 +2,29 @@
 name = "globalid-laravel"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.99"
+description = "GlobalID for Laravel Rust: app-wide URIs that identify a model, plain or signed"
+license = "MIT"
+repository = "https://github.com/tonysm/globalid-laravel-rust"
+readme = "README.md"
+exclude = [".github"]
+keywords = ["globalid", "laravel", "gid", "sgid"]
+categories = ["web-programming", "database"]
+
+# laravel-rust's `database` feature needs a driver, which applications pick.
+[package.metadata.docs.rs]
+features = ["laravel-rust/database-sqlite"]
+
+# Code writes `use globalid::…`, whatever the package is called.
+[lib]
+name = "globalid"
 
 [dependencies]
+laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
+
+[dev-dependencies]
+laravel-rust = { version = "0.2", default-features = false, features = ["database-sqlite"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
