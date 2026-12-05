@@ -1,0 +1,34 @@
+{
+    "app_key": "base64:AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+    "previous_key": "a-plain-previous-key",
+    "cases": [
+        {
+            "sgid": "gid://laravel/person/1",
+            "purpose": "default",
+            "expires_at": null,
+            "signed_with_previous_key": false,
+            "token": "eyJzZ2lkIjoiZ2lkOlwvXC9sYXJhdmVsXC9wZXJzb25cLzEiLCJwdXJwb3NlIjoiZGVmYXVsdCIsImV4cGlyZXNfYXQiOm51bGx9--cf7772ce4b86bb6cb78f4ccaaf3f1db36d82a9ea80baebb9fd8562b2bb27cf5a"
+        },
+        {
+            "sgid": "gid://laravel/person/1",
+            "purpose": "rich-text",
+            "expires_at": "2099-01-01T00:00:00Z",
+            "signed_with_previous_key": false,
+            "token": "eyJzZ2lkIjoiZ2lkOlwvXC9sYXJhdmVsXC9wZXJzb25cLzEiLCJwdXJwb3NlIjoicmljaC10ZXh0IiwiZXhwaXJlc19hdCI6IjIwOTktMDEtMDFUMDA6MDA6MDBaIn0=--11488b7cacd9cedca7e4c76cadd8552bb45628653dc91ba1998d8f1214837a70"
+        },
+        {
+            "sgid": "gid://laravel/person_handle/Taylor+Otwell%2F1?name=caf%C3%A9",
+            "purpose": "café",
+            "expires_at": null,
+            "signed_with_previous_key": false,
+            "token": "eyJzZ2lkIjoiZ2lkOlwvXC9sYXJhdmVsXC9wZXJzb25faGFuZGxlXC9UYXlsb3IrT3R3ZWxsJTJGMT9uYW1lPWNhZiVDMyVBOSIsInB1cnBvc2UiOiJjYWZcdTAwZTkiLCJleHBpcmVzX2F0IjpudWxsfQ==--566eab4b8f2ac5fba73bae2c6381125defbed1dc9542ee4edeac7b83cc6c83f6"
+        },
+        {
+            "sgid": "gid://laravel/person/2",
+            "purpose": "default",
+            "expires_at": null,
+            "signed_with_previous_key": true,
+            "token": "eyJzZ2lkIjoiZ2lkOlwvXC9sYXJhdmVsXC9wZXJzb25cLzIiLCJwdXJwb3NlIjoiZGVmYXVsdCIsImV4cGlyZXNfYXQiOm51bGx9--e9ebdd24fdc5404ee048a67aac301fbc8d2a8742e541d049835503b08cf4d15e"
+        }
+    ]
+}
